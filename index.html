@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Adventure Bucket List: Greenville, Stevens Point, Eau Claire</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: header band with base and date pickers, sticky filters, card grid sorted by what fits the chosen date. */
+
+/* Layout idea: intro band, sticky season filter, card grid sorted by distance from the 54942 center point. */
+:root {
+  --bg: #f3f6f6;
+  --surface: #ffffff;
+  --ink: #14302e;
+  --muted: #4d6664;
+  --line: #d3dedd;
+  --accent: #1d6a82;
+  --accent-ink: #ffffff;
+  --band: #14302e;
+  --band-ink: #eef5f4;
+  --spring: #3f8f3a;
+  --summer: #c98a00;
+  --fall: #b4531f;
+  --winter: #2f78c4;
+  --off: #c3cfce;
+  --font-display: "Bricolage Grotesque", "Trebuchet MS", system-ui, sans-serif;
+  --font-body: "Source Sans 3", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1b1a;
+    --surface: #172625;
+    --ink: #e6f0ef;
+    --muted: #9db5b2;
+    --line: #2b403e;
+    --accent: #5db6d3;
+    --accent-ink: #0b1a19;
+    --band: #0a1413;
+    --band-ink: #e6f0ef;
+    --spring: #77c46f;
+    --summer: #e8b13a;
+    --fall: #e58a57;
+    --winter: #6fb0ef;
+    --off: #3a4f4d;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1b1a;
+  --surface: #172625;
+  --ink: #e6f0ef;
+  --muted: #9db5b2;
+  --line: #2b403e;
+  --accent: #5db6d3;
+  --accent-ink: #0b1a19;
+  --band: #0a1413;
+  --band-ink: #e6f0ef;
+  --spring: #77c46f;
+  --summer: #e8b13a;
+  --fall: #e58a57;
+  --winter: #6fb0ef;
+  --off: #3a4f4d;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 17px; line-height: 1.5; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; line-height: 1.15; }
+a { color: var(--accent); }
+.wrap { max-width: 1160px; margin: 0 auto; padding: 0 20px; }
+
+/* Header band */
+.band { background: var(--band); color: var(--band-ink); padding: 44px 0 36px; }
+.band .eyebrow { font-size: 14px; letter-spacing: .08em; text-transform: uppercase; opacity: .8; margin: 0 0 10px; }
+.band h1 { font-size: clamp(32px, 6vw, 54px); max-width: 16ch; }
+.band p.lede { max-width: 62ch; margin: 16px 0 0; font-size: 19px; opacity: .92; }
+.legend { display: flex; flex-wrap: wrap; gap: 10px 22px; margin: 22px 0 0; padding: 0; list-style: none; font-size: 15px; }
+.legend li { display: flex; align-items: center; gap: 8px; }
+.key { margin: 14px 0 0; font-size: 14px; opacity: .85; max-width: 70ch; }
+.band .ico { color: var(--band-ink); }
+
+/* Intro sections */
+.intro { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 18px; padding: 32px 0 8px; }
+.intro section { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 20px; }
+.intro h2 { font-size: 21px; margin-bottom: 8px; }
+.intro p { margin: 0; color: var(--muted); font-size: 16px; }
+
+/* Controls */
+.controls { position: sticky; top: 0; z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); padding: 12px 0; margin-top: 24px; }
+.controls .wrap { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { font: inherit; font-size: 15px; display: inline-flex; align-items: center; gap: 7px; padding: 7px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; }
+.chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.chip:focus-visible, .done:focus-visible, select:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.ctl-right { margin-left: auto; display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; font-size: 15px; color: var(--muted); }
+select { font: inherit; font-size: 15px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+.count { font-variant-numeric: tabular-nums; }
+
+/* Cards */
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 18px; padding: 24px 0 40px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; display: flex; flex-direction: column; overflow: hidden; }
+.card.is-done { opacity: .72; }
+.card-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 16px; background: color-mix(in srgb, var(--accent) 12%, var(--surface)); border-bottom: 1px solid var(--line); font-size: 14px; }
+.cat { font-weight: 600; letter-spacing: .03em; text-transform: uppercase; font-size: 12.5px; color: var(--accent); }
+.miles { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
+.card-body { padding: 16px; flex: 1; }
+.card h3 { font-size: 20px; }
+.place { margin: 4px 0 10px; font-size: 15px; color: var(--muted); }
+.desc { margin: 0; font-size: 16px; }
+.stats { margin: 14px 0 0; display: grid; gap: 6px; font-size: 15px; }
+.stats div { display: grid; grid-template-columns: 82px 1fr; gap: 8px; }
+.stats dt { color: var(--muted); }
+.stats dd { margin: 0; font-weight: 600; }
+.est { font-weight: 400; color: var(--muted); font-size: 13px; }
+.card-foot { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border-top: 1px solid var(--line); }
+.seasons { display: flex; gap: 10px; }
+.ico { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; display: block; }
+.s { display: inline-flex; color: var(--off); }
+.s.on.spring { color: var(--spring); }
+.s.on.summer { color: var(--summer); }
+.s.on.fall { color: var(--fall); }
+.s.on.winter { color: var(--winter); }
+.done { font: inherit; font-size: 14px; padding: 5px 12px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; }
+.done[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.empty { padding: 40px 0; color: var(--muted); }
+
+/* Footer notes */
+.notes { padding: 8px 0 56px; color: var(--muted); font-size: 15px; max-width: 80ch; }
+.notes h2 { font-size: 20px; color: var(--ink); margin-bottom: 8px; }
+.notes p { margin: 0 0 10px; }
+@media (prefers-reduced-motion: no-preference) { .card { transition: border-color .15s; } .card:hover { border-color: var(--accent); } }
+
+:root { --ok: #2b7a2f; --warn: #8a5a00; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --ok: #7ccf7a; --warn: #e8b13a; } }
+:root[data-theme="dark"] { --ok: #7ccf7a; --warn: #e8b13a; }
+.plan { display: flex; flex-wrap: wrap; gap: 12px 20px; margin: 22px 0 0; align-items: end; }
+.plan label { display: block; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; opacity: .85; margin-bottom: 4px; }
+.plan select, .plan input[type="date"] { font: inherit; font-size: 17px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); min-width: 190px; }
+.plan button { font: inherit; font-size: 15px; padding: 9px 14px; border-radius: 8px; border: 1px solid var(--band-ink); background: transparent; color: var(--band-ink); cursor: pointer; }
+.plan button:focus-visible, .plan select:focus-visible, .plan input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.today-line { margin: 14px 0 0; font-size: 15px; opacity: .9; }
+.pill { font-size: 12px; font-weight: 600; letter-spacing: .04em; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--fall); color: var(--fall); white-space: nowrap; }
+.top-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.stats .st { font-weight: 600; }
+.st-on { color: var(--ok); }
+.st-soon { color: var(--warn); }
+.st-later, .st-ended, .st-tbd, .st-closedday { color: var(--muted); }
+.nc { display: block; font-weight: 400; font-size: 13px; color: var(--muted); }
+.card.is-off .card-body h3 { color: var(--muted); }
+@media (max-width: 700px) { .controls { position: static; } .plan select, .plan input[type="date"] { min-width: 150px; } }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-spring" viewBox="0 0 24 24"><path d="M12 21v-9"/><path d="M12 13c0-4-3-6-7-6 0 4 3 6 7 6z"/><path d="M12 15c0-3 2-5 6-5 0 3-2 5-6 5z"/></symbol>
+  <symbol id="i-summer" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></symbol>
+  <symbol id="i-fall" viewBox="0 0 24 24"><path d="M5 19c0-9 5-14 15-14 0 10-5 15-13 14"/><path d="M5 19l9-9"/></symbol>
+  <symbol id="i-winter" viewBox="0 0 24 24"><path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9"/><path d="M9.5 4.5L12 6.5l2.5-2M9.5 19.5L12 17.5l2.5 2"/></symbol>
+</svg>
+
+<header class="band">
+  <div class="wrap">
+    <p class="eyebrow" id="eyebrow"></p>
+    <h1 id="title"></h1>
+    <p class="lede" id="lede"></p>
+    <div class="plan">
+      <div><label for="base">Home base</label>
+        <select id="base">
+          <option value="54942">54942 - Greenville</option>
+          <option value="54481">54481 - Stevens Point</option>
+          <option value="54701">54701 - Eau Claire</option>
+        </select></div>
+      <div><label for="pdate">Planning for</label><input type="date" id="pdate"></div>
+      <div><button type="button" id="today">Back to today</button></div>
+    </div>
+    <p class="today-line" id="todayLine"></p>
+    <ul class="legend" aria-label="Season icons">
+      <li><svg class="ico"><use href="#i-spring"/></svg> Spring</li>
+      <li><svg class="ico"><use href="#i-summer"/></svg> Summer</li>
+      <li><svg class="ico"><use href="#i-fall"/></svg> Fall</li>
+      <li><svg class="ico"><use href="#i-winter"/></svg> Winter</li>
+    </ul>
+    <p class="key" id="key"></p>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="intro">
+    <section>
+      <h2>Activities for all seasons</h2>
+      <p>Each card ends with four season icons. A colored icon means it works well in that season. A gray icon means skip it or expect limits. Each card also carries a date status, so pick a day and the page tells you what is open, what is on and what starts soon.</p>
+    </section>
+    <section>
+      <h2 id="exploreH">Explore the region</h2>
+      <p id="exploreTxt"></p>
+    </section>
+    <section>
+      <h2>Group and family friendly</h2>
+      <p>The list mixes easy walks, museums, farm stops and water trips with festivals and a few longer day trips. Cards tagged 21+ are the bars, breweries, wineries and supper clubs. Switch the Audience filter to hide them or to see only them.</p>
+    </section>
+    <section>
+      <h2>Local attractions</h2>
+      <p id="wowTxt"></p>
+    </section>
+    <section>
+      <h2>Experience gifts</h2>
+      <p>A card makes a good gift. Give someone a planned day instead of a thing: a tube trip, a festival weekend, a tower climb or a brewery tour. Mark cards done as you go.</p>
+    </section>
+  </div>
+</main>
+
+<div class="controls">
+  <div class="wrap">
+    <div class="chips" id="seasonChips" role="group" aria-label="Filter by season"></div>
+    <div class="ctl-right">
+      <label for="kind">Type</label><select id="kind"></select>
+      <label for="cat">Theme</label><select id="cat"></select>
+      <label for="aud">Audience</label>
+      <select id="aud">
+        <option value="all">Everyone</option>
+        <option value="fam">No drinks venues</option>
+        <option value="adult">21+ drinks only</option>
+      </select>
+      <label for="avail">Date fit</label>
+      <select id="avail">
+        <option value="any">Any date</option>
+        <option value="avail">Available that day</option>
+        <option value="soon">Starts within 30 days</option>
+      </select>
+      <label for="radius">Radius</label>
+      <select id="radius">
+        <option value="25">25 miles</option>
+        <option value="50" selected>50 miles</option>
+        <option value="75">75 miles</option>
+        <option value="100">100 miles</option>
+      </select>
+      <label for="sort">Sort</label>
+      <select id="sort">
+        <option value="now">Best for the date</option>
+        <option value="miles">Closest first</option>
+        <option value="title">A to Z</option>
+      </select>
+      <span class="count" id="count" aria-live="polite"></span>
+    </div>
+  </div>
+</div>
+
+<main class="wrap">
+  <div class="grid" id="grid"></div>
+  <p class="empty" id="empty" hidden>No adventures match those filters. Try another date, a wider radius or a different type.</p>
+
+  <section class="notes">
+    <h2>Before you go</h2>
+    <p>Miles are approximate. Greenville miles are hand estimates. The other bases use straight-line distance times 1.2 for roads. Drive time is a rough guess from that. Hours, prices and seasonal openings change, so check each site before you drive. Wisconsin state parks need a vehicle admission sticker.</p>
+    <p>Date status comes from the day you pick. Seasonal windows and next year's festival dates are estimates until the organizer posts them, and a card says so with "dates approximate". Cards that say "Usually" have no firm date yet.</p>
+    <p>Wisconsin lets kids into many taprooms and supper clubs with a parent, so the 21+ tag means alcohol is the main draw. Call ahead if you plan to bring kids. Done marks are saved in this browser only.</p>
+  </section>
+</main>
+
+<script>
+/* s = spring, u = summer, f = fall, w = winter */
+var DATA = [{"t":"Jennerjohn Park Skating","p":"Greenville","lat":44.2995,"lon":-88.5435,"g":1,"k":"Activity","c":"Winter","s":"w","dur":"1 to 2 hrs","cost":"Free if you bring skates","e":1,"d":"Lace up at the outdoor rink in your own village. Bring your own skates and a thermos.","o":["12-15:02-28"],"ed":1},
+{"t":"Bauer's Apple Shed","p":"Hortonville","lat":44.3358,"lon":-88.6377,"g":8,"k":"Visit","c":"Farm and Food","s":"f","dur":"1 hr","cost":"Free to browse, pay for produce","e":1,"d":"Apples, cider and fall produce on Highway 96, about five miles west of the Fox River Mall.","o":["09-01:11-01"],"ed":1},
+{"t":"Appleton Memorial Park Sledding","p":"Appleton","lat":44.28,"lon":-88.43,"g":10,"k":"Activity","c":"Winter","s":"w","dur":"1 to 2 hrs","cost":"Free","e":1,"d":"Local guides call the sledding hills hard to beat. The Scheig Center Gardens sit in the same park for a spring walk.","o":["12-15:03-01"],"ed":1,"nc":"Needs real snow. Park itself is open year-round."},
+{"t":"Hearthstone Historic House Museum","p":"Appleton","lat":44.2686,"lon":-88.4223,"g":10,"k":"Tour","c":"Museums","s":"sufw","dur":"1 to 1.5 hrs","cost":"About $12 per adult","e":0,"d":"A Victorian house on the Fox River that was one of the first in the world lit by hydroelectric power."},
+{"t":"History Museum at the Castle","p":"Appleton","lat":44.261,"lon":-88.401,"g":10,"k":"Visit","c":"Museums","s":"sufw","dur":"1.5 to 2 hrs","cost":"Paid admission, low","e":1,"d":"Local history on College Avenue, including the story of Appleton's most famous escape artist, Harry Houdini."},
+{"t":"Building for Kids","p":"Appleton","lat":44.262,"lon":-88.413,"g":10,"k":"Activity","c":"Family","s":"sufw","dur":"2 to 3 hrs","cost":"Paid admission","e":1,"d":"Hands-on children's museum downtown. A reliable fix for a rainy or below-zero day."},
+{"t":"Fox Cities Performing Arts Center","p":"Appleton","lat":44.2615,"lon":-88.418,"g":10,"k":"Show","c":"Events","s":"sufw","dur":"2 to 3 hrs","cost":"Varies by show","e":0,"d":"Touring Broadway shows and the Fox Valley Symphony Orchestra under one roof."},
+{"t":"Downtown Appleton Farm Market","p":"Appleton","lat":44.2615,"lon":-88.41,"g":10,"k":"Event","c":"Farm and Food","s":"uf","dur":"1 to 2 hrs","cost":"Free entry, bring cash","e":1,"d":"Saturday morning market on College Avenue with produce, bread and flowers. Check the season dates before you go.","o":["06-13:10-31"],"wd":[6],"ed":1},
+{"t":"Fox River Locks Paddle","p":"Appleton to Neenah","lat":44.23,"lon":-88.42,"g":12,"k":"Activity","c":"Water","s":"suf","dur":"3 to 5 hrs","cost":"Free with your own boat, rentals extra","e":1,"d":"Paddle the Fox River through a chain of historic locks. Check foxlocks.org for lock hours first. Local groups run a locks paddle in early fall.","o":["05-15:10-15"],"ed":1},
+{"t":"Wisconsin Timber Rattlers","p":"Grand Chute","lat":44.2909,"lon":-88.4764,"g":12,"k":"Event","c":"Sports","s":"su","dur":"3 hrs","cost":"From about $10 for a grass seat","e":0,"d":"High-A baseball at Neuroscience Group Field at Fox Cities Stadium. Season runs spring through early fall.","o":["04-08:09-20"],"ed":1},
+{"t":"Hofacker's Hillside Orchard","p":"Appleton","lat":44.3,"lon":-88.4,"g":12,"k":"Activity","c":"Farm and Food","s":"f","dur":"2 to 3 hrs","cost":"Free corn maze, pay for fruit and treats","e":0,"d":"Pick your own apples, then hit the pumpkin patch, the corn maze, cider donuts and caramel apples.","o":["09-05:10-31"],"ed":1},
+{"t":"Fox Cities Festival of Lights","p":"Darboy Community Park","lat":44.2433,"lon":-88.327,"g":12,"k":"Sightseeing","c":"Lights","s":"w","dur":"1 to 1.5 hrs","cost":"Check the festival site","e":1,"d":"A walk through lit woods with Fox Cities landmarks built from lights. Santa and hot cocoa are on site.","ev":["2026-11-27:2026-11-29"],"ed":1},
+{"t":"Sunset Beach","p":"Kimberly","lat":44.2689,"lon":-88.3401,"g":12,"k":"Activity","c":"Water","s":"u","dur":"2 to 4 hrs","cost":"Free or low","e":1,"d":"A summer family swim spot. Roller rinks and ice cream are close by if the weather turns.","o":["05-25:09-07"],"ed":1},
+{"t":"Bergstrom-Mahler Museum of Glass","p":"Neenah","lat":44.1853,"lon":-88.46,"g":14,"k":"Visit","c":"Museums","s":"sufw","dur":"1 to 1.5 hrs","cost":"Paid admission, low","e":1,"d":"A large paperweight collection and rotating glass shows beside a lakefront park."},
+{"t":"The Plaza Ice Rink","p":"Neenah","lat":44.186,"lon":-88.463,"g":14,"k":"Activity","c":"Winter","s":"w","dur":"1 to 2 hrs","cost":"Skate rental fee likely","e":1,"d":"An outdoor rink in the heart of downtown with a coffee shop, fire pits and seating.","o":["11-25:03-01"],"ed":1},
+{"t":"Friendship Trail Bridge and Kimberly Point Lighthouse","p":"Neenah","lat":44.19,"lon":-88.452,"g":14,"k":"Sightseeing","c":"Outdoors","s":"suf","dur":"1 to 2 hrs","cost":"Free","e":1,"d":"Walk the trestle across Little Lake Butte des Morts, then finish at the lighthouse on Lake Winnebago."},
+{"t":"Heckrodt Wetland Reserve","p":"Menasha","lat":44.215,"lon":-88.43,"g":14,"k":"Activity","c":"Outdoors","s":"suf","dur":"1 to 2 hrs","cost":"Free","e":1,"d":"Marsh, prairie and forest trails right in the city. Spring brings migrating songbirds."},
+{"t":"Little Chute Windmill and Van Lieshout Park","p":"Little Chute","lat":44.284,"lon":-88.319,"g":14,"k":"Sightseeing","c":"Family","s":"suf","dur":"1 hr","cost":"Free","e":1,"d":"See the Dutch windmill that stands for the village's heritage, then let the kids loose at the park."},
+{"t":"Great Wisconsin Cheese Fest","p":"Little Chute","lat":44.282,"lon":-88.318,"g":14,"k":"Event","c":"Events","s":"u","dur":"3 to 5 hrs","cost":"Check the festival site","e":1,"d":"A summer festival that does exactly what the name says. Bring cash for curds.","o":["06-05:06-07"],"ed":1},
+{"t":"Mosquito Hill Nature Center","p":"New London","lat":44.38,"lon":-88.78,"g":15,"k":"Activity","c":"Outdoors","s":"sufw","dur":"1.5 to 2.5 hrs","cost":"Free","e":1,"d":"Trails and a nature center along the Wolf River. Local families call it a good winter day trip."},
+{"t":"New London Mural Hunt","p":"New London","lat":44.393,"lon":-88.739,"g":15,"k":"Sightseeing","c":"Family","s":"sufw","dur":"1.5 to 2 hrs","cost":"Free, ice cream extra","e":1,"d":"Walk the town and find the murals, then get an ice cream cone at Kist Kandies before the drive home."},
+{"t":"Tube or Canoe the Wolf River","p":"New London","lat":44.393,"lon":-88.735,"g":15,"k":"Activity","c":"Water","s":"u","dur":"2 to 4 hrs","cost":"$20 per tube Mon to Thu, $25 Fri to Sun","e":0,"d":"Wolf River Trips runs a shuttle all day, with a short and a long tubing trip. The long trip only runs when the water is high enough. Open mid-May to mid-October.","o":["05-15:10-15"],"ed":1},
+{"t":"Springtime Sturgeon Watch","p":"Wolf River near New London","lat":44.43,"lon":-88.72,"g":17,"k":"Sightseeing","c":"Outdoors","s":"s","dur":"1 to 2 hrs","cost":"Free","e":1,"d":"Sturgeon Trail on County X between New London and Northport is a favorite spot for spawning sturgeon and the people who watch them. Timing depends on water and weather.","o":["04-01:04-30"],"ed":1},
+{"t":"Kayak From Shiocton","p":"Shiocton","lat":44.45,"lon":-88.58,"g":17,"k":"Activity","c":"Water","s":"u","dur":"3 to 5 hrs","cost":"Rental fee","e":1,"d":"Dragonfly Paddlers rents kayaks for Wolf River trips out of Shiocton.","o":["05-15:09-30"],"ed":1},
+{"t":"High Cliff State Park","p":"Sherwood","lat":44.196,"lon":-88.28,"g":17,"k":"Sightseeing","c":"Outdoors","s":"sufw","dur":"2 to 3 hrs","cost":"State park sticker, daily about $8 to $13 with WI plates","e":0,"d":"Climb the 40-foot tower for a view of the north end of Lake Winnebago, then walk the Indian Mound Trail past effigy mounds built about 1,500 years ago."},
+{"t":"Mulberry Lane Farm","p":"Sherwood","lat":44.213,"lon":-88.29,"g":16,"k":"Activity","c":"Farm and Food","s":"fw","dur":"2 to 3 hrs","cost":"Varies by activity","e":1,"d":"A family farm stop in fall and a horse-drawn sleigh ride in winter.","o":["09-15:10-31","12-15:02-28"],"ed":1},
+{"t":"1000 Islands Environmental Center","p":"Kaukauna","lat":44.276,"lon":-88.269,"g":18,"k":"Activity","c":"Outdoors","s":"sufw","dur":"1.5 to 2.5 hrs","cost":"Free","e":1,"d":"Seven miles of trails along the Fox River, a nature center and goats. Winter is good for eagle watching."},
+{"t":"Peter's Pumpkin Patch and Star Orchard","p":"Kaukauna","lat":44.3,"lon":-88.26,"g":18,"k":"Visit","c":"Farm and Food","s":"f","dur":"1 to 1.5 hrs","cost":"Free to browse, pay for produce","e":1,"d":"Two Kaukauna fall stops for pumpkins, apples, cider, caramel apples and jams.","o":["09-15:10-31"],"ed":1},
+{"t":"Oshkosh Lake Winnebago Fishing","p":"Oshkosh","lat":44.02,"lon":-88.5,"g":25,"k":"Activity","c":"Water","s":"sufw","dur":"4 to 8 hrs","cost":"Fishing license, guide or gear extra","e":1,"d":"Walleye and northern pike in the open water months, then ice fishing when the largest inland lake in Wisconsin freezes."},
+{"t":"EAA Aviation Museum","p":"Oshkosh","lat":43.985,"lon":-88.556,"g":25,"k":"Visit","c":"Museums","s":"sufw","dur":"2 to 4 hrs","cost":"$15 adult, $12 youth 6 to 18, free 5 and under","e":0,"d":"More than 200 historic aircraft at the home of the AirVenture fly-in. Pioneer Airport is included with admission in the warm months."},
+{"t":"Paine Art Center and Gardens","p":"Oshkosh","lat":44.0229,"lon":-88.5338,"g":25,"k":"Tour","c":"Museums","s":"sufw","dur":"1.5 to 2 hrs","cost":"Paid admission","e":1,"d":"A historic estate with gardens, good for a quiet weekday."},
+{"t":"Menominee Park Zoo","p":"Oshkosh","lat":44.024,"lon":-88.512,"g":25,"k":"Visit","c":"Family","s":"suf","dur":"1 to 2 hrs","cost":"Free","e":1,"d":"Eight acres on the shore of Lake Winnebago with llamas, otters and bald eagles.","o":["05-01:10-15"],"ed":1},
+{"t":"Pollock Community Water Park","p":"Oshkosh","lat":44.02,"lon":-88.54,"g":25,"k":"Activity","c":"Family","s":"u","dur":"3 to 5 hrs","cost":"Daily admission fee","e":1,"d":"The city's big summer water park. Go early on a hot weekend.","o":["06-01:08-24"],"ed":1},
+{"t":"Wiouwash State Trail","p":"Oshkosh","lat":44.04,"lon":-88.62,"g":25,"k":"Activity","c":"Outdoors","s":"suf","dur":"1 to 3 hrs","cost":"Free to walk, trail pass for bikes 16 and older","e":1,"d":"A rail trail for walking or biking."},
+{"t":"Catch a Winter Game","p":"Green Bay and Oshkosh","lat":44.501,"lon":-88.062,"g":28,"k":"Event","c":"Sports","s":"w","dur":"2.5 to 3 hrs","cost":"Ticket prices vary by game","e":1,"d":"Green Bay Gamblers hockey or Wisconsin Herd basketball in Oshkosh. Both beat sitting at home in February.","o":["11-01:03-31"],"ed":1},
+{"t":"Chain O' Lakes","p":"Waupaca","lat":44.32,"lon":-89.07,"g":28,"k":"Activity","c":"Water","s":"suf","dur":"2 to 4 hrs","cost":"Canoe rental or cruise ticket","e":1,"d":"Twenty-two connected spring-fed lakes. Rent a canoe or take a cruise from Clear Water Harbor.","o":["05-15:09-30"],"ed":1},
+{"t":"Hartman Creek State Park","p":"Waupaca","lat":44.32,"lon":-89.13,"g":30,"k":"Activity","c":"Outdoors","s":"sufw","dur":"2 to 4 hrs","cost":"State park sticker, daily about $8 to $13 with WI plates","e":0,"d":"Three miles of the Ice Age Trail, single-track biking and a swim beach. Winter adds six miles of ski trails and 3.5 miles of snowshoe trails."},
+{"t":"Neville Public Museum","p":"Green Bay","lat":44.5178,"lon":-88.0142,"g":31,"k":"Visit","c":"Museums","s":"sufw","dur":"1.5 to 2 hrs","cost":"Paid admission, low. Closed Mondays","e":1,"d":"Art, history and science on the Fox River, including a Lambeau Field model built from LEGO bricks.","cd":[1]},
+{"t":"Heritage Hill State Historical Park","p":"Green Bay","lat":44.464,"lon":-88.027,"g":31,"k":"Tour","c":"Museums","s":"suf","dur":"2 to 3 hrs","cost":"Paid admission","e":1,"d":"A living history park covering the story of northeast Wisconsin. Check seasonal hours.","o":["05-01:10-31"],"ed":1},
+{"t":"Lambeau Field Tour and Packers Hall of Fame","p":"Green Bay","lat":44.5013,"lon":-88.0622,"g":32,"k":"Tour","c":"Sports","s":"sufw","dur":"2 to 3 hrs","cost":"Varies by tour, sold singly or bundled with the Hall of Fame","e":0,"d":"The Classic Stadium Tour runs about an hour. Add the Hall of Fame in the Atrium. Lambeau is the NFL's oldest continuously operating stadium and the team is owned by its fans."},
+{"t":"Packers Training Camp","p":"Green Bay","lat":44.5,"lon":-88.068,"g":32,"k":"Event","c":"Sports","s":"u","dur":"1.5 to 2 hrs","cost":"Check packers.com","e":1,"d":"Late summer practices on the fields across from Lambeau Field, weather permitting.","o":["07-20:08-15"],"ed":1},
+{"t":"Titletown District Tubing and Skating","p":"Green Bay","lat":44.504,"lon":-88.07,"g":32,"k":"Activity","c":"Winter","s":"w","dur":"1.5 to 3 hrs","cost":"2026 presale daily passes: $9 tubing, $14 skating, $20 for both","e":0,"d":"Skating on Hy-Vee Plaza opens Nov. 27, 2026 with the Winter Jubilee light show. Tubing on Ariens Hill opens when snow-making allows. Complete the waiver first and buy passes in person at 46 Below.","o":["11-27:02-28"],"ed":1},
+{"t":"Garden of Lights","p":"Green Bay Botanical Garden","lat":44.53,"lon":-87.99,"g":32,"k":"Sightseeing","c":"Lights","s":"sufw","dur":"1.5 to 2 hrs","cost":"Timed tickets, buy ahead","e":0,"d":"A one-mile path with more than 350,000 lights. The 2026 nights are Nov. 27 to 29, Dec. 3 to 6, 10 to 13, 17 to 23 and 26 to 30, 4:30 to 9 pm. The garden is also worth a visit the rest of the year.","ev":["2026-11-27:2026-11-29","2026-12-03:2026-12-06","2026-12-10:2026-12-13","2026-12-17:2026-12-23","2026-12-26:2026-12-30"],"nc":"The garden is worth a visit the rest of the year too."},
+{"t":"Bay Beach Amusement Park","p":"Green Bay","lat":44.537,"lon":-88,"g":32,"k":"Activity","c":"Family","s":"u","dur":"3 to 5 hrs","cost":"Free entry and parking, rides 25 cents a ticket","e":0,"d":"Vintage rides on the bay at throwback prices, including the Zippin Pippin roller coaster. Most rides take one to four tickets. Open May through September.","o":["05-01:09-30"],"ed":1},
+{"t":"Bay Beach Wildlife Sanctuary","p":"Green Bay","lat":44.538,"lon":-88.009,"g":32,"k":"Activity","c":"Outdoors","s":"sufw","dur":"1.5 to 2 hrs","cost":"Free","e":1,"d":"Trails and naturalist programs with live animal encounters."},
+{"t":"National Railroad Museum","p":"Green Bay","lat":44.478,"lon":-88.043,"g":32,"k":"Visit","c":"Museums","s":"sufw","dur":"2 to 3 hrs","cost":"Paid admission, train rides extra in summer","e":1,"d":"Locomotives and passenger cars inside the hall and outside on working track, plus an 80-foot observation tower."},
+{"t":"Lakeside Park Lighthouse","p":"Fond du Lac","lat":43.807,"lon":-88.416,"g":40,"k":"Sightseeing","c":"Outdoors","s":"sufw","dur":"45 min to 1.5 hrs","cost":"Free, self-guided","e":1,"d":"Climb the 40-foot lighthouse for a view of Lake Winnebago. The tower is open mid-April to mid-October, and the park lights it up for the holidays.","o":["04-15:10-15"],"ed":1,"nc":"The park stays open. Only the tower is seasonal."},
+{"t":"Galloway House and Village","p":"Fond du Lac","lat":43.78,"lon":-88.44,"g":40,"k":"Tour","c":"Museums","s":"suf","dur":"1.5 to 2 hrs","cost":"Paid admission","e":1,"d":"A 30-room Italianate mansion from 1847 with a village of historic buildings. Check seasonal hours.","o":["05-01:10-31"],"ed":1},
+{"t":"Sturgeon Spectacular","p":"Fond du Lac","lat":43.773,"lon":-88.447,"g":40,"k":"Event","c":"Events","s":"w","dur":"2 to 4 hrs","cost":"Free","e":0,"d":"A free February festival downtown tied to the Lake Winnebago sturgeon spearing season, with the state snow sculpting championship. The 2027 dates are Feb. 12 to 14, Friday and Saturday 11 am to 8 pm and Sunday noon to 5 pm.","ev":["2027-02-12:2027-02-14"]},
+{"t":"Tube the Wolf River in Shawano","p":"Shawano","lat":44.7822,"lon":-88.6091,"g":37,"k":"Activity","c":"Water","s":"u","dur":"1.5 to 2 hrs on the water","cost":"Rental fee, call 715-524-8823","e":1,"d":"A lazy river trip with no rapids. Great Wolf Tubing Co. includes a shuttle with every trip.","o":["05-25:09-07"],"ed":1},
+{"t":"Schmeeckle Reserve","p":"Stevens Point","lat":44.53,"lon":-89.556,"k":"Activity","c":"Outdoors","s":"sufw","dur":"1 to 3 hrs","cost":"Free admission","e":0,"d":"A 280-acre reserve on the UW-Stevens Point campus with more than 5 miles of trails, snowshoeing in winter and canoe and kayak rentals on Lake Joanis. Pets are not allowed inside."},
+{"t":"Green Circle Trail","p":"Stevens Point","lat":44.526,"lon":-89.575,"k":"Activity","c":"Outdoors","s":"sufw","dur":"1 to 4 hrs","cost":"Free, no state trail pass needed","e":0,"d":"A 27-mile loop around the city along the Wisconsin and Plover Rivers. Start at the Schmeeckle trailhead and ride or walk a piece. The Plover River segment is a cross-country ski trail in winter."},
+{"t":"Stevens Point Sculpture Park","p":"Stevens Point","lat":44.513,"lon":-89.548,"k":"Sightseeing","c":"Outdoors","s":"sufw","dur":"45 min to 1.5 hrs","cost":"Free","e":1,"d":"A 20-acre outdoor art exhibit that ties into the Green Circle Trail, so you can walk it as part of a longer loop."},
+{"t":"Iverson Park Toboggan and Sledding","p":"Stevens Point","lat":44.524,"lon":-89.505,"k":"Activity","c":"Winter","s":"w","dur":"1.5 to 3 hrs","cost":"Low cost, about $10 or less per person","e":1,"d":"Two 300-foot toboggan slides, sled and saucer hills, a hill just for kids 6 and under and a warming house. Slides run when conditions allow, usually Friday evening and weekend afternoons. The area closes at -15 degrees or colder.","o":["12-15:03-01"],"wd":[5,6,0],"ed":1,"nc":"The park is open all year. The winter area needs snow and cold."},
+{"t":"Standing Rocks County Park","p":"Stevens Point","lat":44.52,"lon":-89.43,"k":"Activity","c":"Outdoors","s":"sufw","dur":"1.5 to 3 hrs","cost":"Check county park fees","e":1,"d":"Open daily through snow season, with lighted cross-country loops, snowshoe trails and fat-tire biking. Locals also ride it the rest of the year."},
+{"t":"Central Wisconsin Children's Museum","p":"Stevens Point","lat":44.523,"lon":-89.575,"k":"Activity","c":"Family","s":"sufw","dur":"1.5 to 3 hrs","cost":"Paid admission","e":1,"d":"Downtown on Main Street, with an art room, a STEM lab, a Wild Wisconsin exhibit and a pet and vet area. Built for rainy and subzero days."},
+{"t":"George W. Mead Wildlife Area","p":"Milladore","lat":44.72,"lon":-89.88,"k":"Sightseeing","c":"Outdoors","s":"sufw","dur":"2 to 4 hrs","cost":"Free","e":1,"d":"A very large wildlife area that local tourism guides call a birding hotspot. Snowshoe in winter."},
+{"t":"Rudolph Grotto Gardens and Wonder Cave","p":"Rudolph","lat":44.472,"lon":-89.817,"k":"Visit","c":"Family","s":"suf","dur":"1 to 2 hrs","cost":"Gardens free. Cave $3 adults, $1.50 ages 12 to 17, cash or check","e":1,"d":"Five acres of gardens, 26 shrines and a one-fifth mile stone tunnel modeled on the Roman catacombs. The gardens are always open. The cave, museum and gift shop open on Memorial Day weekend and close at the end of October. Cave prices come from 2022.","o":["05-25:10-31"],"ed":1,"nc":"Gardens stay open all year. Only the cave, museum and gift shop are seasonal."},
+{"t":"Cranberry Highway Drive","p":"Wisconsin Rapids","lat":44.383,"lon":-89.817,"k":"Sightseeing","c":"Farm and Food","s":"f","dur":"1.5 to 3 hrs","cost":"Free","e":1,"d":"Wisconsin Rapids sits in some of the largest cranberry marshes in the country. Drive past century-old beds and pull over in harvest season, when the flooded bogs turn red.","o":["09-20:10-25"],"ed":1,"nc":"You can drive it any time, but the bogs only flood at harvest."},
+{"t":"Tomorrow River State Trail","p":"Plover","lat":44.454,"lon":-89.539,"k":"Activity","c":"Outdoors","s":"suf","dur":"1 to 4 hrs","cost":"Free to walk, trail pass likely for bikes 16 and older","e":1,"d":"A 28-mile crushed limestone trail from Plover to Manawa. It connects to the Green Circle Trail at Hoover Road."},
+{"t":"Rib Mountain State Park","p":"Wausau","lat":44.919,"lon":-89.678,"k":"Sightseeing","c":"Outdoors","s":"sufw","dur":"2 to 3 hrs","cost":"State park sticker, daily about $8 to $13 with WI plates","e":0,"d":"Hike up for a view across the Wisconsin River valley. There is an observation tower, and locals rank the summit among the best fall color views in the area."},
+{"t":"Granite Peak Ski Area","p":"Wausau","lat":44.913,"lon":-89.689,"k":"Activity","c":"Winter","s":"w","dur":"3 to 6 hrs","cost":"Lift tickets vary by day, check the resort","e":1,"d":"The state's largest downhill ski area, with about 700 vertical feet, 75 runs, terrain parks and a base village.","o":["11-20:03-31"],"ed":1},
+{"t":"Leigh Yawkey Woodson Art Museum","p":"Wausau","lat":44.966,"lon":-89.628,"k":"Visit","c":"Museums","s":"sufw","dur":"1 to 2 hrs","cost":"Free admission","e":0,"d":"Free all year. Best known for the Birds in Art show, which opens the weekend after Labor Day."},
+{"t":"Wausau Whitewater Park","p":"Wausau","lat":44.961,"lon":-89.633,"k":"Sightseeing","c":"Water","s":"u","dur":"1 to 2 hrs","cost":"Free to watch, paddling is for experienced boaters","e":1,"d":"A third-mile whitewater course in town. Kayak races run in summer, so check the schedule.","o":["05-15:09-30"],"ed":1},
+{"t":"Carson Park and the Chippewa Valley Museum","p":"Eau Claire","lat":44.795,"lon":-91.493,"k":"Visit","c":"Museums","s":"sufw","dur":"1.5 to 3 hrs","cost":"Park is free, museum admission paid","e":1,"d":"A 134-acre peninsula park on Half Moon Lake with the Chippewa Valley Museum and the Wisconsin Logging Museum. Paul Bunyan and Babe the Blue Ox are on hand for photos."},
+{"t":"Chippewa Valley Railroad","p":"Eau Claire","lat":44.795,"lon":-91.493,"k":"Activity","c":"Family","s":"u","dur":"30 min to 1 hr","cost":"Low ticket price","e":1,"d":"A small train ride around Carson Park. Good for kids, and an easy add-on to the museum or a ballgame.","o":["05-24:09-07"],"ed":1},
+{"t":"Eau Claire Express Baseball","p":"Eau Claire","lat":44.795,"lon":-91.493,"k":"Event","c":"Sports","s":"u","dur":"2.5 to 3 hrs","cost":"Ticket prices vary","e":1,"d":"Summer baseball at Carson Park, a ballpark with a long history of its own.","o":["05-20:08-15"],"ed":1},
+{"t":"Phoenix Park and Downtown Eau Claire","p":"Eau Claire","lat":44.813,"lon":-91.5,"k":"Sightseeing","c":"Family","s":"suf","dur":"1 to 2 hrs","cost":"Free","e":1,"d":"The Eau Claire and Chippewa Rivers meet here, next to a walking labyrinth and a farmers market that runs in the warm months. It is also the trailhead for the Chippewa River and Old Abe trails."},
+{"t":"Float the Chippewa River","p":"Eau Claire","lat":44.813,"lon":-91.5,"k":"Activity","c":"Water","s":"u","dur":"2 to 4 hrs","cost":"Tube rental fee","e":1,"d":"Phoenix Park is a launch spot for tubing the Chippewa. Check a local rental shop for shuttles and river levels first.","o":["06-01:08-31"],"ed":1},
+{"t":"Children's Museum of Eau Claire","p":"Eau Claire","lat":44.813,"lon":-91.498,"k":"Activity","c":"Family","s":"sufw","dur":"1.5 to 3 hrs","cost":"Paid admission","e":1,"d":"A newer downtown museum with hands-on exhibits, a few steps from Phoenix Park."},
+{"t":"Pablo Center at the Confluence","p":"Eau Claire","lat":44.811,"lon":-91.499,"k":"Show","c":"Events","s":"sufw","dur":"2 to 3 hrs","cost":"Varies by show","e":0,"d":"Broadway tours and big-name musicians in the downtown arts center on the river."},
+{"t":"Beaver Creek Reserve","p":"Fall Creek","lat":44.76,"lon":-91.285,"k":"Activity","c":"Outdoors","s":"sufw","dur":"1.5 to 3 hrs","cost":"Check reserve fees","e":1,"d":"Forest, prairie and wetland trails, with groomed cross-country ski trails and snowshoe routes in winter."},
+{"t":"Lowes Creek County Park","p":"Eau Claire","lat":44.75,"lon":-91.48,"k":"Activity","c":"Outdoors","s":"sufw","dur":"1.5 to 3 hrs","cost":"Check county park fees","e":1,"d":"A 250-acre park just south of town with a trout stream, hiking and biking trails, and snowshoeing and fat-tire riding in winter."},
+{"t":"Pinehurst Park Winter Fun","p":"Eau Claire","lat":44.82,"lon":-91.45,"k":"Activity","c":"Winter","s":"w","dur":"1.5 to 3 hrs","cost":"Low cost, check the park","e":1,"d":"Sledding, snow tubing, a snowboard park, ice skating and about 60 acres of lit cross-country trails. Thursday winter nights run in January and February.","o":["12-20:02-28"],"ed":1,"nc":"The park is open all year. The winter area needs snow."},
+{"t":"Mount Simon Park","p":"Eau Claire","lat":44.804,"lon":-91.52,"k":"Sightseeing","c":"Outdoors","s":"suf","dur":"45 min to 1.5 hrs","cost":"Free","e":1,"d":"A short climb to a view over Dells Pond and the Chippewa River."},
+{"t":"Action City and Chaos Water Park","p":"Eau Claire","lat":44.79,"lon":-91.46,"k":"Activity","c":"Family","s":"sufw","dur":"2 to 4 hrs","cost":"Paid admission","e":1,"d":"Trampolines and an indoor-outdoor fun mix that local guides push for winter family trips."},
+{"t":"Irvine Park Zoo","p":"Chippewa Falls","lat":44.946,"lon":-91.385,"k":"Visit","c":"Family","s":"sufw","dur":"1.5 to 3 hrs","cost":"Free","e":0,"d":"A free zoo inside a 318-acre park, with bears, tigers, bison and a petting zoo in summer. The trails double as ski trails in winter."},
+{"t":"Lake Wissota State Park","p":"Chippewa Falls","lat":44.925,"lon":-91.289,"k":"Activity","c":"Outdoors","s":"sufw","dur":"2 to 4 hrs","cost":"State park sticker, daily about $8 to $13 with WI plates","e":0,"d":"Trails through woods, prairie and marsh along the Lake Wissota shore, a swim beach and a one-mile beaver meadow loop for small kids. Many trails double as ski trails."},
+{"t":"Chippewa Falls Museum of Industry and Technology","p":"Chippewa Falls","lat":44.937,"lon":-91.392,"k":"Visit","c":"Museums","s":"sufw","dur":"1 to 1.5 hrs","cost":"Paid admission, low","e":1,"d":"The local story of Seymour Cray, the supercomputing pioneer who was born in Chippewa Falls."},
+{"t":"Old Abe State Trail","p":"Chippewa Falls","lat":44.96,"lon":-91.32,"k":"Activity","c":"Outdoors","s":"suf","dur":"1 to 4 hrs","cost":"Free to walk, trail pass likely for bikes 16 and older","e":1,"d":"A 20-mile paved trail that links the Lake Wissota area with Brunet Island State Park."},
+{"t":"Brunet Island State Park","p":"Cornell","lat":45.1792,"lon":-91.1664,"k":"Activity","c":"Outdoors","s":"sufw","dur":"2 to 4 hrs","cost":"State park sticker, daily about $8 to $13 with WI plates","e":0,"d":"An island park where the Chippewa and Fisher Rivers meet, with quiet canoe lagoons, a well-known deer herd and a link to the Ice Age Trail."},
+{"t":"Chippewa Moraine State Recreation Area","p":"New Auburn","lat":45.23,"lon":-91.44,"k":"Activity","c":"Outdoors","s":"sufw","dur":"2 to 4 hrs","cost":"State vehicle sticker","e":0,"d":"Glacier-made kettle lakes along the Ice Age Trail. Hike, snowshoe or watch birds. Open 6 am to 11 pm daily."},
+{"t":"Mabel Tainter Theater","p":"Menomonie","lat":44.877,"lon":-91.916,"k":"Show","c":"Events","s":"sufw","dur":"2 to 3 hrs","cost":"Varies by show","e":1,"d":"A restored Victorian-era theater with live seasonal plays and concerts."},
+{"t":"Wilson Place Mansion","p":"Menomonie","lat":44.878,"lon":-91.895,"k":"Tour","c":"Museums","s":"sufw","dur":"1 to 1.5 hrs","cost":"Paid tour, check dates","e":1,"d":"A mansion museum built in 1859 for the family that founded Menomonie. Guided tours run, including holiday tours."},
+{"t":"Red Cedar State Trail","p":"Menomonie","lat":44.87,"lon":-91.92,"k":"Activity","c":"Outdoors","s":"sufw","dur":"1 to 4 hrs","cost":"Free to walk, trail pass likely for bikes 16 and older","e":1,"d":"A 14.5-mile limestone rail trail along the Red Cedar River. About 7 miles are groomed for skiing in winter."},
+{"t":"Country Jam USA","p":"Eau Claire","lat":44.84,"lon":-91.42,"k":"Event","c":"Events","s":"u","dur":"3 days","cost":"Tickets from $135 in 2026","e":0,"d":"A three-day country music festival in Eau Claire every July. The 2027 run is July 22 to 24 at the Eau Claire Event District, with Blake Shelton and Luke Bryan announced.","ev":["2027-07-22:2027-07-24"]},
+{"t":"Fox River Brewing Company","p":"Appleton","lat":44.2635,"lon":-88.4722,"k":"Visit","c":"Drinks","s":"sufw","dur":"1 to 2 hrs","cost":"Pay by the pour","e":1,"d":"Brewpub at the Fox River Mall with a sister spot in Oshkosh. Pouring in the Valley since 1995.","a":1},
+{"t":"Stone Arch Brewpub","p":"Appleton","lat":44.254,"lon":-88.413,"k":"Visit","c":"Drinks","s":"sufw","dur":"1 to 2 hrs","cost":"Pay by the pour","e":1,"d":"An older Appleton brewpub that was around before the newer taprooms showed up.","a":1},
+{"t":"Lion's Tail Brewing","p":"Neenah","lat":44.186,"lon":-88.462,"k":"Visit","c":"Drinks","s":"sufw","dur":"1 to 2 hrs","cost":"Pay by the pour","e":1,"d":"Downtown Neenah's first brewery, open since 2015. Try the oatmeal stout aged in Kentucky bourbon barrels.","a":1},
+{"t":"McFleshman's Brewing","p":"Appleton","lat":44.261,"lon":-88.421,"k":"Visit","c":"Drinks","s":"sufw","dur":"1 to 2 hrs","cost":"Pay by the pour","e":1,"d":"A cozy English pub feel in downtown Appleton.","a":1},
+{"t":"Bare Bones Brewery","p":"Oshkosh","lat":44.01,"lon":-88.63,"k":"Visit","c":"Drinks","s":"sufw","dur":"1 to 2 hrs","cost":"Pay by the pour","e":1,"d":"A dog-friendly taproom that opened in 2015 on the edge of Oshkosh.","a":1},
+{"t":"Kerrigan Brothers Winery","p":"Freedom","lat":44.326,"lon":-88.3,"k":"Visit","c":"Drinks","s":"sufw","dur":"1 hr","cost":"Tasting fee likely","e":1,"d":"A small winery in Freedom, northeast of Appleton.","a":1},
+{"t":"Dick and Joan's Supper Club","p":"Appleton","lat":44.275,"lon":-88.454,"k":"Visit","c":"Drinks","s":"sufw","dur":"1.5 to 2.5 hrs","cost":"Dinner prices, pay for drinks","e":1,"d":"A classic Appleton supper club with steaks, seafood, a salad bar and a Friday fish fry. Open for dinner seven nights. Order the Old Fashioned.","a":1},
+{"t":"Van Abel's of Hollandtown","p":"Kaukauna","lat":44.248,"lon":-88.19,"k":"Visit","c":"Drinks","s":"sufw","dur":"1.5 to 2.5 hrs","cost":"Dinner prices, pay for drinks","e":1,"d":"A supper club east of Appleton whose cooking made the map decades ago and still gets good reviews.","a":1},
+{"t":"Hinterland Brewery","p":"Green Bay","lat":44.502,"lon":-88.07,"k":"Tour","c":"Drinks","s":"sufw","dur":"1 to 2 hrs","cost":"Tour price not confirmed","e":1,"d":"A brewery and restaurant in Titletown across from Lambeau Field. One listing says Saturday tours run at noon, 1, 2 and 3 pm and include a souvenir glass and a beer, so confirm first.","a":1},
+{"t":"Badger State Brewing","p":"Green Bay","lat":44.505,"lon":-88.07,"k":"Visit","c":"Drinks","s":"sufw","dur":"1 to 2 hrs","cost":"Pay by the pour","e":1,"d":"The first brewery near Lambeau Field, open since 2013, with a beer garden and a taproom pouring around two dozen beers.","a":1},
+{"t":"Titletown Brewing Company","p":"Green Bay","lat":44.519,"lon":-88.019,"k":"Visit","c":"Drinks","s":"sufw","dur":"1 to 2 hrs","cost":"Pay by the pour","e":1,"d":"A downtown Green Bay brewpub on Broadway, a good stop after the Neville museum.","a":1},
+{"t":"Stevens Point Brewery","p":"Stevens Point","lat":44.52,"lon":-89.568,"k":"Tour","c":"Drinks","s":"sufw","dur":"1 to 1.5 hrs","cost":"Tour price not confirmed, reservations required","e":1,"d":"Brewing since 1857, which makes it one of the oldest working breweries in the country. The 30-minute walking tour ends with samples, then head to the taproom and beer garden.","a":1},
+{"t":"Central Waters Brewing","p":"Amherst","lat":44.4547,"lon":-89.2814,"k":"Tour","c":"Drinks","s":"sufw","dur":"1 to 2 hrs","cost":"Tour free, beer extra","e":0,"d":"Barrel-aged beers from a solar-powered brewery on the Tomorrow River. Free tours run Saturdays at 3 pm, then you sample in the taproom. An older listing also names Friday at 5 pm, so check.","a":1},
+{"t":"O'so Brewing","p":"Plover","lat":44.456,"lon":-89.538,"k":"Visit","c":"Drinks","s":"sufw","dur":"1 to 2 hrs","cost":"Pay by the pour, tours may cost extra","e":1,"d":"A huge taproom in a former big box store, with the brewhouse and barrel house in plain view.","a":1},
+{"t":"District One Brewing","p":"Stevens Point","lat":44.524,"lon":-89.576,"k":"Visit","c":"Drinks","s":"sufw","dur":"1 to 2 hrs","cost":"Pay by the pour","e":1,"d":"A downtown taproom with games to play while you sip.","a":1},
+{"t":"Kozy Yak Brewery and Winery","p":"Rosholt","lat":44.5736,"lon":-89.3011,"k":"Visit","c":"Drinks","s":"sufw","dur":"1 to 1.5 hrs","cost":"Pay by the pour","e":1,"d":"A small brewery and winery in Rosholt, part of the Central Wisconsin Craft Collective.","a":1},
+{"t":"Great Northern Distilling","p":"Plover","lat":44.456,"lon":-89.535,"k":"Visit","c":"Drinks","s":"sufw","dur":"1 hr","cost":"Tasting fee likely","e":1,"d":"A craft distillery in Plover and another stop on the Craft Collective trail.","a":1},
+{"t":"Sunset Point Winery","p":"Stevens Point","lat":44.515,"lon":-89.53,"k":"Visit","c":"Drinks","s":"sufw","dur":"1 hr","cost":"Tasting fee likely","e":1,"d":"The Craft Collective's winery stop in Stevens Point.","a":1},
+{"t":"Bull Falls Brewery","p":"Wausau","lat":44.959,"lon":-89.631,"k":"Visit","c":"Drinks","s":"sufw","dur":"1 to 2 hrs","cost":"Pay by the pour","e":1,"d":"Craft beer in downtown Wausau after the art museums.","a":1},
+{"t":"Lazy Monk Brewing","p":"Eau Claire","lat":44.812,"lon":-91.504,"k":"Visit","c":"Drinks","s":"sufw","dur":"1 to 2 hrs","cost":"Pay by the pour","e":1,"d":"Czech and German style lagers in a bier hall and bier garden on the Chippewa River. Hours run Mon 4 to 9, Tue to Fri 4 to 10, Sat noon to 10 and Sun 2 to 9. Families and dogs are welcome, so this one is a gentle 21+.","a":1},
+{"t":"The Brewing Projekt","p":"Eau Claire","lat":44.835,"lon":-91.52,"k":"Visit","c":"Drinks","s":"sufw","dur":"1 to 2 hrs","cost":"Pay by the pour","e":1,"d":"A taproom inside the brewery with rotating experimental beers and a rooftop patio. The milkshake and hazy IPAs are the fan favorites.","a":1},
+{"t":"Leinie Lodge Brewery Tour","p":"Chippewa Falls","lat":44.938,"lon":-91.396,"k":"Tour","c":"Drinks","s":"sufw","dur":"1.5 to 2.5 hrs","cost":"Ticketed tour, book ahead","e":1,"d":"Tour the Leinenkugel brewery, in business since 1867, and sample beers. Legacy, pilot brewery and master brewer tours all exist, so book the one you want.","a":1},
+{"t":"Chippewa River Distillery and Brewster Bros.","p":"Chippewa Falls","lat":44.934,"lon":-91.4,"k":"Visit","c":"Drinks","s":"sufw","dur":"1 to 2 hrs","cost":"Pay by the drink","e":1,"d":"A brewery and distillery with a big taproom and a rooftop patio over the Chippewa River. Food trucks stop by often.","a":1},
+{"t":"Infinity Beverages Winery and Distillery","p":"Eau Claire","lat":44.769,"lon":-91.469,"k":"Visit","c":"Drinks","s":"sufw","dur":"1 hr","cost":"Tasting fee likely","e":1,"d":"A winery and distillery on Mall Drive.","a":1},
+{"t":"K-Point Brewing at The Coffee Grounds","p":"Eau Claire","lat":44.77,"lon":-91.455,"k":"Visit","c":"Drinks","s":"sufw","dur":"1 to 2 hrs","cost":"Pay by the pour","e":1,"d":"A brewery inside a cafe, with beer dinners and fish frys. Dogs are welcome on the patio.","a":1},
+{"t":"Lucette Brewing","p":"Menomonie","lat":44.883,"lon":-91.91,"k":"Visit","c":"Drinks","s":"sufw","dur":"1 to 2 hrs","cost":"Pay by the pour","e":1,"d":"Craft beer and wood-fired pizza next to Riverside Park and the Red Cedar State Trail.","a":1},
+{"t":"Wisconsin Veteran Farm Winery","p":"Cornell","lat":45.165,"lon":-91.15,"k":"Visit","c":"Drinks","s":"sufw","dur":"1 hr","cost":"Tasting fee likely","e":1,"d":"A small winery in Cornell, close to Brunet Island State Park.","a":1},
+{"t":"EAA AirVenture Oshkosh","p":"Oshkosh","lat":43.985,"lon":-88.556,"k":"Event","c":"Events","s":"u","dur":"4 to 8 hrs","cost":"Adult tickets listed in the $50 to $100 range","e":0,"d":"The big fly-in. More than 10,000 aircraft and about 700,000 people for the 2026 run. EAA museum admission comes with the ticket. Dates run July 20 to 26, 2026 and July 26 to August 1, 2027.","ev":["2026-07-20:2026-07-26","2027-07-26:2027-08-01"]},
+{"t":"Paperfest","p":"Kimberly","lat":44.268,"lon":-88.34,"k":"Event","c":"Events","s":"u","dur":"3 to 5 hrs","cost":"Check the festival site","e":1,"d":"A Kimberly summer festival at 1010 W Fulcer Ave. Proceeds go back to Fox Cities nonprofits. 2026 ran July 16 to 19.","o":["07-16:07-19"],"ed":1},
+{"t":"Neenah-Menasha CommunityFest","p":"Neenah and Menasha","lat":44.19,"lon":-88.46,"k":"Event","c":"Events","s":"u","dur":"3 to 6 hrs","cost":"Free entry, pay for food","e":1,"d":"A Fourth of July weekend tradition spread over two waterfront parks with a full two-day schedule.","o":["07-03:07-04"],"ed":1},
+{"t":"Appleton Fourth of July Fireworks","p":"Appleton","lat":44.2619,"lon":-88.4154,"k":"Sightseeing","c":"Events","s":"u","dur":"2 to 3 hrs","cost":"Free","e":1,"d":"The Appleton fireworks show on the Friday of the 2026 holiday weekend. The date follows the holiday.","o":["07-03:07-04"],"ed":1},
+{"t":"Fire Over the Fox","p":"Green Bay","lat":44.519,"lon":-88.014,"k":"Event","c":"Events","s":"u","dur":"3 to 5 hrs","cost":"Free to watch","e":1,"d":"Green Bay's biggest downtown Fourth of July party.","o":["07-03:07-04"],"ed":1},
+{"t":"Appleton Children's Week","p":"Appleton","lat":44.283,"lon":-88.45,"k":"Event","c":"Family","s":"u","dur":"2 to 4 hrs","cost":"Check the event site","e":1,"d":"A week of kid events with a fun run, a parade and a fair at Pierce Park. In 2026 it ran July 19 to 25.","o":["07-19:07-25"],"ed":1},
+{"t":"Greenville Catfish Race","p":"Greenville","lat":44.2995,"lon":-88.5435,"k":"Event","c":"Events","s":"u","dur":"2 to 4 hrs","cost":"Check the village site","e":1,"d":"Fox Valley guides list this as a June event in Greenville, with fireworks. It is your home village, so confirm the date with the village.","ty":"June"},
+{"t":"Mile of Music","p":"Appleton","lat":44.2619,"lon":-88.4154,"k":"Event","c":"Events","s":"u","dur":"3 to 8 hrs","cost":"Free, tip the bands","e":0,"d":"Hundreds of free sets of original music in downtown Appleton venues over a long weekend. The 2027 dates come from a festival listing, so confirm on mileofmusic.com.","ev":["2027-08-05:2027-08-08"],"ed":1},
+{"t":"Appleton Octoberfest","p":"Appleton","lat":44.2619,"lon":-88.4154,"k":"Event","c":"Events","s":"f","dur":"2 to 4 hrs","cost":"Free entry, pay for food and drink","e":1,"d":"Listed as A Mile of Fun, Appleton's Octoberfest, with a single Saturday date of September 26 in 2026.","o":["09-26:09-26"],"ed":1},
+{"t":"Small Business Saturday Downtown Appleton","p":"Appleton","lat":44.2619,"lon":-88.4154,"k":"Event","c":"Events","s":"w","dur":"1.5 to 3 hrs","cost":"Free, bring a wallet","e":1,"d":"Shop downtown on the Saturday after Thanksgiving. That falls on November 28 in 2026.","ev":["2026-11-28:2026-11-28"],"ed":1},
+{"t":"Polar Express Train Ride","p":"Green Bay","lat":44.478,"lon":-88.043,"k":"Event","c":"Lights","s":"w","dur":"About 105 min","cost":"$50 to $100, sold out for 2026","e":0,"d":"A pajama-friendly show and train ride at the National Railroad Museum, 2285 S Broadway. The 2026 run is Fridays through Sundays, Nov. 20 to Dec. 13, and sold out on July 25. Tickets for the next season usually go on sale in late July.","ev":["2026-11-20:2026-12-13"],"wd":[5,6,0]},
+{"t":"Packers Home Game and Titletown Gameday Live","p":"Green Bay","lat":44.5013,"lon":-88.0622,"k":"Event","c":"Sports","s":"fw","dur":"4 to 8 hrs","cost":"Resale tickets run into the hundreds","e":1,"d":"Titletown Gameday Live runs for fans of all ages starting four hours before each home game. Remaining 2026 home dates: Dec. 13 vs Buffalo (night game), Dec. 20 vs Miami, Jan. 4 vs Houston (Monday night), and a Week 18 game vs Detroit on Jan. 9 or 10 (day not set). Check packers.com for times.","ev":["2026-12-13:2026-12-13","2026-12-20:2026-12-20","2027-01-04:2027-01-04","2027-01-09:2027-01-10"],"ed":1},
+{"t":"UW-Green Bay Phoenix Basketball","p":"Green Bay","lat":44.532,"lon":-87.922,"k":"Event","c":"Sports","s":"w","dur":"2 to 2.5 hrs","cost":"Ticket prices vary","e":1,"d":"College hoops at the Kress Events Center, with men's and women's games through the winter.","o":["11-01:03-10"],"ed":1},
+{"t":"Hmong National Memorial Day Festival","p":"Oshkosh","lat":44.0247,"lon":-88.5426,"k":"Event","c":"Events","s":"s","dur":"3 to 6 hrs","cost":"Check the festival site","e":1,"d":"A Memorial Day weekend festival in Oshkosh.","o":["05-23:05-25"],"ed":1},
+{"t":"Festival of Spring at the Paine","p":"Oshkosh","lat":44.0229,"lon":-88.5338,"k":"Event","c":"Events","s":"s","dur":"2 to 3 hrs","cost":"Check the Paine site","e":1,"d":"A one-day spring festival on the grounds of the Paine Art Center and Gardens.","o":["05-16:05-17"],"ed":1},
+{"t":"Rooms of Blooms","p":"Oshkosh","lat":44.0229,"lon":-88.5338,"k":"Event","c":"Museums","s":"s","dur":"1.5 to 2 hrs","cost":"Paid admission","e":1,"d":"A March flower show inside the Paine Art Center. The 2026 run was March 5 to 15.","o":["03-05:03-15"],"ed":1},
+{"t":"Manawa Snodeo","p":"Manawa","lat":44.45,"lon":-88.91,"k":"Event","c":"Winter","s":"w","dur":"3 to 6 hrs","cost":"Check the festival site","e":1,"d":"A winter weekend festival in Manawa. The 2026 dates were February 21 and 22.","o":["02-20:02-22"],"ed":1},
+{"t":"WinterFest Trout Derby on Big Green","p":"Green Lake","lat":43.843,"lon":-88.96,"k":"Event","c":"Winter","s":"w","dur":"4 to 8 hrs","cost":"Entry fee likely","e":1,"d":"An ice fishing derby on Green Lake, Wisconsin's deepest inland lake. The 2026 date was February 28.","o":["02-27:02-28"],"ed":1},
+{"t":"Fond du Lac St. Patrick's Day Parade","p":"Fond du Lac","lat":43.773,"lon":-88.447,"k":"Event","c":"Events","s":"s","dur":"1 to 2 hrs","cost":"Free","e":1,"d":"A downtown parade in mid-March. The 2026 parade was March 14.","o":["03-14:03-14"],"ed":1},
+{"t":"Horicon Marsh Bird Festival","p":"Horicon","lat":43.45,"lon":-88.63,"k":"Event","c":"Outdoors","s":"s","dur":"4 to 8 hrs","cost":"Check the festival site","e":1,"d":"A spring birding festival at one of the big marshes in the state. Past dates ran around the second weekend of May.","o":["05-08:05-10"],"ed":1},
+{"t":"Ghost Ships Festival","p":"Manitowoc","lat":44.0886,"lon":-87.6576,"k":"Event","c":"Events","s":"w","dur":"3 to 6 hrs","cost":"Check the festival site","e":1,"d":"A late February festival in Manitowoc. The 2026 dates were February 27 and 28.","o":["02-26:02-28"],"ed":1},
+{"t":"Peninsula State Park","p":"Fish Creek","lat":45.15,"lon":-87.233,"k":"Sightseeing","c":"Outdoors","s":"sufw","dur":"3 to 6 hrs","cost":"State park sticker, daily about $8 to $13 with WI plates","e":0,"d":"Door County's biggest state park. Climb Eagle Tower for a bay view, then hike or bike the shore."},
+{"t":"Cave Point County Park","p":"Jacksonport","lat":44.87,"lon":-87.22,"k":"Sightseeing","c":"Outdoors","s":"sufw","dur":"1 to 2 hrs","cost":"Free or low, check the county","e":1,"d":"Limestone cliffs and sea caves on the Lake Michigan shore. Rough water looks best from a safe distance."},
+{"t":"Pointoberfest","p":"Stevens Point","lat":44.52,"lon":-89.568,"k":"Event","c":"Drinks","s":"f","dur":"3 to 5 hrs","cost":"Check the brewery","e":1,"d":"Point Brewery's Oktoberfest. The Blubber Run 5K starts at 3 pm, limited to 500 runners, with a boot-glass beer sample from 4 to 8 pm. Costumes are encouraged.","ty":"fall","a":1},
+{"t":"Point Brewery Block Party","p":"Stevens Point","lat":44.52,"lon":-89.568,"k":"Event","c":"Drinks","s":"u","dur":"3 to 5 hrs","cost":"Check the brewery","e":1,"d":"An annual block party at the brewery on Water Street with live music and food.","ty":"summer","a":1},
+{"t":"Kraft Liquor Krawl","p":"Stevens Point","lat":44.52,"lon":-89.568,"k":"Event","c":"Drinks","s":"w","dur":"3 to 4 hrs","cost":"$93 in 2026, check the nonprofit","e":1,"d":"A winter fundraiser crawl that started at the Point Brewery taproom and gift shop on January 31, 2026.","o":["01-30:01-31"],"ed":1,"a":1},
+{"t":"Central Waters Anniversary Party","p":"Amherst","lat":44.4547,"lon":-89.2814,"k":"Event","c":"Drinks","s":"w","dur":"3 to 5 hrs","cost":"Check the brewery","e":1,"d":"A birthday party at the brewery with beer, food and music. The 28th was January 31, 2026.","o":["01-30:01-31"],"ed":1,"a":1},
+{"t":"World's Largest Trivia Contest","p":"Stevens Point","lat":44.5236,"lon":-89.5746,"k":"Event","c":"Events","s":"w","dur":"A weekend","cost":"Free to play","e":1,"d":"A town-wide trivia weekend run by the campus radio station. Teams camp out with phones and snacks. Hard to explain, easy to get hooked.","o":["01-16:01-18"],"ed":1},
+{"t":"PaddleQuest","p":"Stevens Point","lat":44.52,"lon":-89.58,"k":"Event","c":"Water","s":"u","dur":"4 to 6 hrs","cost":"Entry fee likely","e":1,"d":"A paddling event on the Wisconsin River that starts at the Waters Pub and Pier. The 2026 date was August 8.","o":["08-08:08-08"],"ed":1},
+{"t":"Wisconsin Rapids Downtown Farmers Market","p":"Wisconsin Rapids","lat":44.3836,"lon":-89.8176,"k":"Event","c":"Farm and Food","s":"suf","dur":"1 to 2 hrs","cost":"Free entry, bring cash","e":1,"d":"A downtown market that ran June 11 to October 11 in 2026.","o":["06-11:10-11"],"ed":1},
+{"t":"Wisconsin State Water Ski Show Championships","p":"Wisconsin Rapids","lat":44.3836,"lon":-89.8176,"k":"Event","c":"Sports","s":"u","dur":"2 to 4 hrs","cost":"Check the event site","e":1,"d":"State championship ski shows on the river. The 2026 dates were July 16 to 19.","o":["07-16:07-19"],"ed":1},
+{"t":"Colby Cheese Days","p":"Colby","lat":44.91,"lon":-90.32,"k":"Event","c":"Farm and Food","s":"u","dur":"3 to 6 hrs","cost":"Check the festival site","e":1,"d":"A small-town cheese festival. The 2026 run was July 17 to 19.","o":["07-17:07-19"],"ed":1},
+{"t":"Big Bull Falls Blues Fest","p":"Wausau","lat":44.956,"lon":-89.635,"k":"Event","c":"Events","s":"u","dur":"3 to 6 hrs","cost":"Check the festival site","e":1,"d":"Blues at Isle of Ferns Park. The 2026 dates were August 21 and 22.","o":["08-21:08-22"],"ed":1},
+{"t":"Birds in Art","p":"Wausau","lat":44.966,"lon":-89.628,"k":"Event","c":"Museums","s":"f","dur":"1 to 2 hrs","cost":"Museum admission is free","e":1,"d":"The Woodson Art Museum's long-running show of wildlife art opens the weekend after Labor Day and runs into the late fall.","o":["09-12:11-29"],"ed":1},
+{"t":"Willow Springs Round Barn Sled Dog Race","p":"Wausau","lat":44.95,"lon":-89.7,"k":"Event","c":"Winter","s":"w","dur":"2 to 4 hrs","cost":"Check the race site","e":1,"d":"Sled dogs near Wausau. The 2026 race ran February 27 to March 1.","o":["02-27:03-01"],"ed":1},
+{"t":"715 Harvest Fest","p":"Waupaca","lat":44.3578,"lon":-89.0857,"k":"Event","c":"Farm and Food","s":"f","dur":"2 to 4 hrs","cost":"Check the festival site","e":1,"d":"A fall festival in Waupaca. The 2026 date was October 10.","o":["10-10:10-10"],"ed":1},
+{"t":"Blue Ox Music Festival","p":"Eau Claire","lat":44.845,"lon":-91.43,"k":"Event","c":"Events","s":"u","dur":"3 days","cost":"Tickets $159 to $289 and up in 2026","e":0,"d":"Bluegrass and beyond at The Pines Music Park, 5024 Crescent Ave. The 2027 festival is June 24 to 26. Kids 13 and under get in free with an adult.","ev":["2027-06-24:2027-06-26"]},
+{"t":"Summer Jam","p":"Eau Claire","lat":44.83,"lon":-91.42,"k":"Event","c":"Events","s":"u","dur":"A full day","cost":"Tiered tickets","e":1,"d":"A two-day rock, pop and country festival on the Country Jam grounds. The 2026 dates were June 19 and 20.","o":["06-19:06-20"],"ed":1},
+{"t":"Eau Claire Jazz Festival","p":"Eau Claire","lat":44.8115,"lon":-91.499,"k":"Event","c":"Events","s":"s","dur":"3 to 6 hrs","cost":"Jazz Crawl is about $20 to $25, concerts are ticketed","e":1,"d":"The largest student-run jazz festival in the country, run through UW-Eau Claire. The Jazz Crawl is Friday, April 16, 2027, 5:30 pm to 2 am on Barstow St, with about 25 venues on one wristband. The rest of the festival weekend is assumed to follow on April 17.","ev":["2027-04-16:2027-04-17"],"ed":1},
+{"t":"Eau Claire Marathon","p":"Eau Claire","lat":44.8113,"lon":-91.4985,"k":"Event","c":"Sports","s":"s","dur":"3 to 6 hrs","cost":"Free to cheer, entry fee to run","e":1,"d":"A spring weekend of running through town. The 2027 weekend is May 1 and 2, with the marathon starting at 7 am Sunday and a Barstow block party along the course.","ev":["2027-05-01:2027-05-02"]},
+{"t":"Chalkfest","p":"Eau Claire","lat":44.798,"lon":-91.499,"k":"Event","c":"Events","s":"u","dur":"1.5 to 3 hrs","cost":"Free","e":1,"d":"Sidewalk chalk art on the UW-Eau Claire campus. The 2026 date was August 1.","o":["08-01:08-01"],"ed":1},
+{"t":"Altoona Fair","p":"Altoona","lat":44.8044,"lon":-91.4455,"k":"Event","c":"Family","s":"u","dur":"3 to 5 hrs","cost":"Check the fair site","e":1,"d":"The first of the summer fairs near Eau Claire, with rides and music. The 2026 dates were June 4 to 7.","o":["06-04:06-07"],"ed":1},
+{"t":"Northern Wisconsin State Fair","p":"Chippewa Falls","lat":44.944,"lon":-91.39,"k":"Event","c":"Family","s":"u","dur":"4 to 8 hrs","cost":"Gate ticket, check the fair site","e":1,"d":"Rides, livestock shows, concerts and fair food at 225 Edward St. The 2026 run was July 8 to 12. Grandstand concerts are already listed for July 7 and 8, 2027, so the fair likely runs about July 7 to 11.","o":["07-07:07-11"],"ed":1},
+{"t":"Eau Claire County Fair","p":"Eau Claire","lat":44.78,"lon":-91.45,"k":"Event","c":"Family","s":"u","dur":"4 to 8 hrs","cost":"Gate ticket, check the fair site","e":1,"d":"A rodeo and grandstand shows, food trucks and hands-on activities. The 2026 dates were July 20 to 26.","o":["07-20:07-26"],"ed":1},
+{"t":"Leinie's Summer Kick Off","p":"Chippewa Falls","lat":44.938,"lon":-91.396,"k":"Event","c":"Drinks","s":"u","dur":"3 to 6 hrs","cost":"$10 to $25 in 2025","e":1,"d":"The biggest outdoor party of the summer at the Leinie Lodge and brewery grounds, with live music and beer tastings. It lands on the third Saturday in June.","o":["06-15:06-21"],"ed":1,"a":1},
+{"t":"Stanley Rodeo","p":"Stanley","lat":44.96,"lon":-90.89,"k":"Event","c":"Events","s":"u","dur":"3 to 4 hrs","cost":"Check the rodeo site","e":1,"d":"A small-town rodeo listed for the third Friday and Saturday of June.","o":["06-19:06-20"],"ed":1},
+{"t":"BBQ Fest at the Fairgrounds","p":"Chippewa Falls","lat":44.944,"lon":-91.39,"k":"Event","c":"Farm and Food","s":"s","dur":"2 to 4 hrs","cost":"Check the fairgrounds site","e":1,"d":"Barbecue at the Northern Wisconsin State Fairgrounds. The 2026 dates were May 15 and 16.","o":["05-15:05-16"],"ed":1},
+{"t":"Cease and Desist Fest","p":"Eau Claire","lat":44.77,"lon":-91.455,"k":"Event","c":"Drinks","s":"w","dur":"3 to 4 hrs","cost":"Check the brewery","e":1,"d":"A celebration of bockbier at K-Point Brewing at The Coffee Grounds. The 2026 date was February 21.","o":["02-20:02-21"],"ed":1,"a":1},
+{"t":"Tuesday Night Blues","p":"Eau Claire","lat":44.813,"lon":-91.5,"k":"Event","c":"Events","s":"u","dur":"2 to 3 hrs","cost":"Free or low","e":1,"d":"A weekly summer blues night in the Eau Claire area. Start times and venue vary, so check first.","o":["06-02:08-25"],"wd":[2],"ed":1},
+{"t":"Pinehurst Winter After Hours","p":"Eau Claire","lat":44.82,"lon":-91.45,"k":"Event","c":"Winter","s":"w","dur":"2 to 3 hrs","cost":"Low cost, check the park","e":1,"d":"Thursday night winter fun at Pinehurst Park in January and February, with sledding, snow tubing, skating and cocoa.","o":["01-01:02-28"],"wd":[4],"ed":1},
+{"t":"River Prairie Ginormous Pumpkin Festival","p":"Altoona","lat":44.8044,"lon":-91.44,"k":"Event","c":"Farm and Food","s":"f","dur":"2 to 3 hrs","cost":"Check the festival site","e":1,"d":"A giant pumpkin festival at River Prairie in Altoona.","ty":"fall"},
+{"t":"Downtown Eau Claire Fall Festival","p":"Eau Claire","lat":44.8113,"lon":-91.4985,"k":"Event","c":"Events","s":"f","dur":"2 to 4 hrs","cost":"Free entry","e":1,"d":"A downtown fall festival with food, music and shopping.","ty":"fall"},
+{"t":"Friday Fish Fry at Dick and Joan's","p":"Appleton","lat":44.275,"lon":-88.454,"k":"Event","c":"Drinks","s":"sufw","dur":"1.5 to 2 hrs","cost":"Dinner prices, pay for drinks","e":1,"d":"The Friday fish fry at the supper club is listed as exceptional. Every supper club in Wisconsin does one, so use this as the template.","wd":[5],"a":1},
+{"t":"Interstate State Park","p":"St. Croix Falls","lat":45.397,"lon":-92.654,"k":"Activity","c":"Outdoors","s":"sufw","dur":"3 to 5 hrs","cost":"State park sticker","e":1,"d":"Glacial potholes and basalt cliffs on the St. Croix River, with hiking trails and a short drive to the Minnesota side."},
+{"t":"Willow River State Park","p":"Hudson","lat":45,"lon":-92.683,"k":"Activity","c":"Outdoors","s":"sufw","dur":"3 to 5 hrs","cost":"State park sticker","e":1,"d":"A waterfall, a gorge hike and a beach on Little Falls Lake, with snowshoe and ski trails in winter."},
+{"t":"Downtown Stillwater and the Lift Bridge","p":"Stillwater, MN","lat":45.0563,"lon":-92.806,"k":"Sightseeing","c":"Family","s":"sufw","dur":"3 to 5 hrs","cost":"Free to walk, pay for food","e":1,"d":"A historic river town with shops, restaurants and a vertical lift bridge over the St. Croix."},
+{"t":"Lift Bridge Brewing","p":"Stillwater, MN","lat":45.046,"lon":-92.81,"k":"Visit","c":"Drinks","s":"sufw","dur":"1 to 2 hrs","cost":"Pay by the pour","e":1,"d":"A Stillwater taproom a short walk from the river.","a":1},
+{"t":"Hudson Hot Air Affair","p":"Hudson","lat":44.9747,"lon":-92.7568,"k":"Event","c":"Events","s":"w","dur":"Half day","cost":"Free admission","e":0,"d":"A winter balloon festival on the St. Croix, with launches weather permitting. The 2026 festival was Feb. 6 to 8, with mass launches at 7:35 am Saturday and Sunday. It is held the first weekend of February.","ty":"the first weekend of February"},
+{"t":"Barn Bluff","p":"Red Wing, MN","lat":44.5631,"lon":-92.5337,"k":"Activity","c":"Outdoors","s":"sufw","dur":"1 to 2 hrs","cost":"Free","e":1,"d":"A short climb to a river overlook above Red Wing and the Mississippi."},
+{"t":"Laura Ingalls Wilder Museum","p":"Pepin","lat":44.4416,"lon":-92.1466,"k":"Visit","c":"Museums","s":"sufw","dur":"1 hr","cost":"Check site","e":1,"d":"A small museum in the town where Wilder was born, on the shore of Lake Pepin.","o":["05-01:10-31"],"ed":1},
+{"t":"Stockholm Village","p":"Stockholm","lat":44.4838,"lon":-92.2954,"k":"Sightseeing","c":"Family","s":"sufw","dur":"1 to 2 hrs","cost":"Free to walk","e":1,"d":"A tiny village on Lake Pepin with galleries, a bakery and a pie shop."},
+{"t":"Black River State Forest","p":"Black River Falls","lat":44.22,"lon":-90.7,"k":"Activity","c":"Outdoors","s":"sufw","dur":"3 to 6 hrs","cost":"State forest sticker","e":1,"d":"Sandstone bluffs, pine woods and trails for hiking, camping and snowshoeing."},
+{"t":"Perrot State Park","p":"Trempealeau","lat":44.009,"lon":-91.47,"k":"Activity","c":"Outdoors","s":"sufw","dur":"3 to 5 hrs","cost":"State park sticker","e":1,"d":"Bluff-top views of the Mississippi and Trempealeau Mountain, with hiking trails."},
+{"t":"Garvin Heights Overlook","p":"Winona, MN","lat":44.027,"lon":-91.617,"k":"Sightseeing","c":"Outdoors","s":"sufw","dur":"1 hr","cost":"Free","e":1,"d":"A bluff overlook above Winona and the Mississippi."},
+{"t":"Grandad Bluff","p":"La Crosse","lat":43.816,"lon":-91.233,"k":"Sightseeing","c":"Outdoors","s":"sufw","dur":"1 to 2 hrs","cost":"Free","e":1,"d":"A drive-up bluff overlook above La Crosse and the river valley."}];
+var BASES = {
+  "54942": { name: "Greenville", region: "Fox Valley", lat: 44.2981, lon: -88.5440,
+    towns: "Appleton, Neenah, Menasha, Kimberly, Little Chute, Kaukauna, Hortonville, Sherwood, New London, Oshkosh, Fond du Lac, Waupaca, Shawano and Green Bay",
+    wow: "You get state park overlooks, a lighthouse you can climb, a 1,500-year-old effigy mound trail, a river you can tube and a stadium with a long Packers history. Turn the radius up for Door County." },
+  "54481": { name: "Stevens Point", region: "Stevens Point Area", lat: 44.5236, lon: -89.5746,
+    towns: "Stevens Point, Plover, Amherst, Rosholt, Rudolph, Wisconsin Rapids, Waupaca and Wausau",
+    wow: "You get a 27-mile trail loop around the city, a 300-foot toboggan run, a free art museum in Wausau, the state's largest downhill ski area on Rib Mountain and a stone tunnel built to echo the Roman catacombs." },
+  "54701": { name: "Eau Claire", region: "Chippewa Valley", lat: 44.8113, lon: -91.4985,
+    towns: "Eau Claire, Altoona, Chippewa Falls, Lake Hallie, Fall Creek, Menomonie, Cornell and New Auburn",
+    wow: "You get a free zoo, a brewery that has poured since 1867, an island state park where two rivers meet, glacier-made kettle lakes and a downtown built around a river confluence." }
+};
+var SEASONS = [["s","spring","Spring"],["u","summer","Summer"],["f","fall","Fall"],["w","winter","Winter"]];
+var MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+var DOWS = ["Sundays","Mondays","Tuesdays","Wednesdays","Thursdays","Fridays","Saturdays"];
+var DOWS_S = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+
+/* ---------- pure logic (tested in node) ---------- */
+function hav(lat1, lon1, lat2, lon2) {
+  var R = 3958.8, t = Math.PI / 180;
+  var dLat = (lat2 - lat1) * t, dLon = (lon2 - lon1) * t;
+  var a = Math.pow(Math.sin(dLat / 2), 2) + Math.cos(lat1 * t) * Math.cos(lat2 * t) * Math.pow(Math.sin(dLon / 2), 2);
+  return 2 * R * Math.asin(Math.sqrt(a));
+}
+function milesFrom(d, zip) {
+  if (zip === "54942" && d.g != null) return d.g;
+  var b = BASES[zip];
+  return Math.max(1, Math.round(hav(b.lat, b.lon, d.lat, d.lon) * 1.2));
+}
+function driveMin(m) { return Math.max(5, Math.round((m * 1.15 + 3) / 5) * 5); }
+function ymd(s) { var a = s.split("-"); return new Date(+a[0], +a[1] - 1, +a[2]); }
+function mdv(s) { var a = s.split("-"); return +a[0] * 100 + +a[1]; }
+function mdDate(y, v) { return new Date(y, Math.floor(v / 100) - 1, v % 100); }
+function days(a, b) { return Math.round((b - a) / 86400000); }
+function fmtD(dt) { return MON[dt.getMonth()] + " " + dt.getDate(); }
+function addDays(dt, n) { return new Date(dt.getFullYear(), dt.getMonth(), dt.getDate() + n); }
+function ranges(d, y) {
+  var out = [];
+  if (d.ev) { d.ev.forEach(function (r) { var p = r.split(":"); out.push([ymd(p[0]), ymd(p[1])]); }); }
+  else if (d.o) {
+    d.o.forEach(function (r) {
+      var p = r.split(":"), s = mdv(p[0]), e = mdv(p[1]);
+      for (var yy = y - 1; yy <= y + 2; yy++) { out.push([mdDate(yy, s), mdDate(e < s ? yy + 1 : yy, e)]); }
+    });
+  }
+  return out;
+}
+function inRanges(rs, dt) { for (var i = 0; i < rs.length; i++) { if (dt >= rs[i][0] && dt <= rs[i][1]) return rs[i]; } return null; }
+function statusFor(d, sel) {
+  var res = { code: "year", text: "Year-round, check hours" };
+  var timed = !!(d.ev || d.o);
+  var rs = timed ? ranges(d, sel.getFullYear()) : null;
+  if (d.ty) {
+    res = { code: "tbd", text: "Usually " + d.ty + ". Confirm the date." };
+  } else if (d.wd) {
+    var found = null;
+    for (var i = 0; i <= 400 && !found; i++) {
+      var dt = addDays(sel, i);
+      if (d.wd.indexOf(dt.getDay()) > -1 && (!timed || inRanges(rs, dt))) { found = { n: i, dt: dt }; }
+    }
+    var dn = d.wd.map(function (x) { return DOWS[x]; }).join(", ");
+    if (!found) { res = { code: "ended", text: "Ended for this year, check next season" }; }
+    else if (found.n === 0) { res = { code: "on", text: "On today (" + dn + ")" }; }
+    else { res = { code: found.n <= 30 ? "soon" : "later", text: "Next: " + DOWS_S[found.dt.getDay()] + " " + fmtD(found.dt) + ", in " + found.n + (found.n === 1 ? " day" : " days") + " (" + dn + ")" }; }
+  } else if (timed) {
+    var cur = null, next = null;
+    rs.forEach(function (r) {
+      if (sel >= r[0] && sel <= r[1]) { if (!cur || r[1] > cur[1]) cur = r; }
+      else if (r[0] > sel) { if (!next || r[0] < next[0]) next = r; }
+    });
+    if (cur) { res = { code: "on", text: (d.ev ? "On now, through " : "Open now, through ") + fmtD(cur[1]) }; }
+    else if (next) {
+      var n = days(sel, next[0]);
+      res = { code: n <= 30 ? "soon" : "later", text: (d.ev ? "Next date " : "Opens ") + fmtD(next[0]) + ", in " + n + (n === 1 ? " day" : " days") };
+    } else { res = { code: "ended", text: "Ended for this year, check next season" }; }
+  }
+  if (timed && d.ed && (res.code === "on" || res.code === "soon" || res.code === "later")) res.approx = 1;
+  if (d.nc && res.code !== "on" && res.code !== "year") res.nc = d.nc;
+  if (d.cd && d.cd.indexOf(sel.getDay()) > -1 && (res.code === "year" || res.code === "on")) {
+    res = { code: "closedday", text: "Closed " + DOWS[sel.getDay()] };
+  }
+  return res;
+}
+function seasonOf(dt) { var m = dt.getMonth(); if (m >= 2 && m <= 4) return "s"; if (m >= 5 && m <= 7) return "u"; if (m >= 8 && m <= 10) return "f"; return "w"; }
+var RANK = { on: 0, year: 1, soon: 2, tbd: 3, closedday: 4, later: 5, ended: 6 };
+function listFor(zip, sel, radius) {
+  return DATA.map(function (d) { return { d: d, m: milesFrom(d, zip) }; })
+    .filter(function (x) { return x.m <= radius; })
+    .map(function (x) { x.st = statusFor(x.d, sel); return x; });
+}
+function passes(x, st) {
+  var d = x.d;
+  if (st.season !== "all" && d.s.indexOf(st.season) < 0) return false;
+  if (st.cat !== "all" && d.c !== st.cat) return false;
+  if (st.kind !== "all" && d.k !== st.kind) return false;
+  if (st.aud === "fam" && d.a) return false;
+  if (st.aud === "adult" && !d.a) return false;
+  if (st.avail === "avail" && x.st.code !== "on" && x.st.code !== "year") return false;
+  if (st.avail === "soon" && x.st.code !== "soon") return false;
+  return true;
+}
+function sortList(list, mode) {
+  list.sort(function (a, b) {
+    if (mode === "title") return a.d.t.localeCompare(b.d.t);
+    if (mode === "now") { var r = RANK[a.st.code] - RANK[b.st.code]; if (r) return r; }
+    return a.m - b.m || a.d.t.localeCompare(b.d.t);
+  });
+  return list;
+}
+/*--DOM--*/
+var today = new Date(); today = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+function isoOf(dt) { var m = dt.getMonth() + 1, d = dt.getDate(); return dt.getFullYear() + "-" + (m < 10 ? "0" : "") + m + "-" + (d < 10 ? "0" : "") + d; }
+var state = { base: "54942", date: today, season: "all", cat: "all", kind: "all", aud: "all", avail: "any", radius: 50, sort: "now" };
+var doneSet = {};
+try { doneSet = JSON.parse(localStorage.getItem("bl54942") || "{}"); } catch (e) { doneSet = {}; }
+function saveDone() { try { localStorage.setItem("bl54942", JSON.stringify(doneSet)); } catch (e) {} }
+try {
+  var h = (location.hash || "").replace("#", ""), sv = localStorage.getItem("blbase");
+  if (BASES[h]) state.base = h; else if (BASES[sv]) state.base = sv;
+} catch (e) {}
+
+function iconSvg(name) { return '<svg class="ico" aria-hidden="true"><use href="#i-' + name + '"/></svg>'; }
+function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;"); }
+function $(id) { return document.getElementById(id); }
+
+function buildChips() {
+  var box = $("seasonChips"), cur = seasonOf(state.date);
+  var html = '<button class="chip" type="button" data-s="all" aria-pressed="' + (state.season === "all") + '">All seasons</button>';
+  SEASONS.forEach(function (x) {
+    html += '<button class="chip" type="button" data-s="' + x[0] + '" aria-pressed="' + (state.season === x[0]) + '">' + iconSvg(x[1]) + x[2] + (x[0] === cur ? " (now)" : "") + '</button>';
+  });
+  box.innerHTML = html;
+}
+function fillSelect(id, label, values, current) {
+  var sel = $(id), html = '<option value="all">' + label + '</option>';
+  values.forEach(function (v) { html += '<option' + (v === current ? " selected" : "") + '>' + v + '</option>'; });
+  sel.innerHTML = html;
+  sel.value = current;
+}
+function buildFilters(list) {
+  var kinds = {}, cats = {};
+  list.forEach(function (x) { kinds[x.d.k] = 1; cats[x.d.c] = 1; });
+  if (!kinds[state.kind]) state.kind = "all";
+  if (!cats[state.cat]) state.cat = "all";
+  fillSelect("kind", "All types", Object.keys(kinds).sort(), state.kind);
+  fillSelect("cat", "All themes", Object.keys(cats).sort(), state.cat);
+}
+function paintHeader(total) {
+  var b = BASES[state.base];
+  $("eyebrow").textContent = "Centered on ZIP " + state.base + ", " + b.name + ", Wisconsin";
+  $("title").textContent = b.region + " Adventure Bucket List";
+  $("lede").textContent = total + " things to do within about " + state.radius + " miles of " + b.name + ", from stops in the park to festivals on the calendar. Pick a base, pick a date, pick a card and go.";
+  var wk = state.date.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" });
+  var sn = { s: "spring", u: "summer", f: "fall", w: "winter" }[seasonOf(state.date)];
+  $("todayLine").textContent = "Planning for " + wk + ". Season: " + sn + ".";
+  $("key").textContent = 'Each card lists the kind of outing, miles and drive time from ' + state.base + ', time needed, cost and a date status. A gray "est." next to a cost means I could not confirm a current price. A 21+ tag marks bars, breweries, wineries and supper clubs.';
+  $("exploreH").textContent = "Explore the " + b.region;
+  $("exploreTxt").textContent = "Stops in " + b.towns + ". Every card shows an approximate drive distance from " + state.base + ".";
+  $("wowTxt").textContent = b.wow;
+  document.title = b.region + " Adventure Bucket List";
+}
+function render(rebuild) {
+  var all = listFor(state.base, state.date, state.radius);
+  if (rebuild) { buildFilters(all); buildChips(); paintHeader(all.length); }
+  var list = sortList(all.filter(function (x) { return passes(x, state); }), state.sort);
+  var html = list.map(function (x) {
+    var d = x.d, st = x.st, isDone = !!doneSet[d.t], off = (st.code === "later" || st.code === "ended" || st.code === "closedday");
+    var icons = SEASONS.map(function (s) {
+      var on = d.s.indexOf(s[0]) > -1;
+      return '<span class="s ' + s[1] + (on ? " on" : "") + '" title="' + s[2] + (on ? "" : " (not recommended)") + '">' + iconSvg(s[1]) +
+        '<span style="position:absolute;left:-9999px">' + s[2] + (on ? " recommended" : " not recommended") + '</span></span>';
+    }).join("");
+    return '<article class="card' + (isDone ? " is-done" : "") + (off ? " is-off" : "") + '">' +
+      '<div class="card-top"><span class="top-left"><span class="cat">' + d.k + '</span>' + (d.a ? '<span class="pill">21+ drinks</span>' : "") + '</span><span class="miles">~' + x.m + ' mi</span></div>' +
+      '<div class="card-body"><h3>' + esc(d.t) + '</h3><p class="place">' + esc(d.p) + ', WI &middot; ' + d.c + '</p><p class="desc">' + esc(d.d) + '</p>' +
+      '<dl class="stats">' +
+        '<div><dt>When</dt><dd class="st st-' + st.code + '">' + st.text + (st.approx ? ' <span class="est">dates approximate</span>' : "") + (st.nc ? '<span class="nc">' + esc(st.nc) + '</span>' : "") + '</dd></div>' +
+        '<div><dt>Distance</dt><dd>~' + x.m + ' mi, about ' + driveMin(x.m) + ' min drive</dd></div>' +
+        '<div><dt>Time needed</dt><dd>' + d.dur + '</dd></div>' +
+        '<div><dt>Cost</dt><dd>' + esc(d.cost) + (d.e ? ' <span class="est">est.</span>' : "") + '</dd></div>' +
+      '</dl></div>' +
+      '<div class="card-foot"><div class="seasons">' + icons + '</div>' +
+      '<button class="done" type="button" data-k="' + encodeURIComponent(d.t) + '" aria-pressed="' + isDone + '">' + (isDone ? "Done" : "Mark done") + '</button></div>' +
+      '</article>';
+  }).join("");
+  $("grid").innerHTML = html;
+  $("empty").hidden = list.length > 0;
+  var doneCount = all.filter(function (x) { return doneSet[x.d.t]; }).length;
+  $("count").textContent = list.length + " shown, " + doneCount + " of " + all.length + " done";
+}
+$("seasonChips").addEventListener("click", function (e) {
+  var b = e.target.closest("button"); if (!b) return;
+  state.season = b.getAttribute("data-s"); buildChips(); render(false);
+});
+$("kind").addEventListener("change", function (e) { state.kind = e.target.value; render(false); });
+$("cat").addEventListener("change", function (e) { state.cat = e.target.value; render(false); });
+$("aud").addEventListener("change", function (e) { state.aud = e.target.value; render(false); });
+$("avail").addEventListener("change", function (e) { state.avail = e.target.value; render(false); });
+$("sort").addEventListener("change", function (e) { state.sort = e.target.value; render(false); });
+$("radius").addEventListener("change", function (e) { state.radius = +e.target.value; render(true); });
+$("base").addEventListener("change", function (e) {
+  state.base = e.target.value;
+  if (state.base === "54701" && state.radius < 75) { state.radius = 75; $("radius").value = "75"; }
+  try { localStorage.setItem("blbase", state.base); history.replaceState(null, "", "#" + state.base); } catch (er) {}
+  render(true);
+});
+$("pdate").addEventListener("change", function (e) {
+  if (e.target.value) { state.date = ymd(e.target.value); render(true); }
+});
+$("today").addEventListener("click", function () { state.date = today; $("pdate").value = isoOf(today); render(true); });
+$("grid").addEventListener("click", function (e) {
+  var b = e.target.closest(".done"); if (!b) return;
+  var k = decodeURIComponent(b.getAttribute("data-k"));
+  if (doneSet[k]) { delete doneSet[k]; } else { doneSet[k] = 1; }
+  saveDone(); render(false);
+});
+if (state.base === "54701") state.radius = 75;
+$("radius").value = String(state.radius); $("base").value = state.base; $("pdate").value = isoOf(state.date);
+render(true);
+</script>
+</body>
+</html>
